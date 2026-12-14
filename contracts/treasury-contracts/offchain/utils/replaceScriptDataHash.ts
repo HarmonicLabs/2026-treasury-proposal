@@ -3,18 +3,27 @@ import { readFile, writeFile } from "fs/promises";
 import path from "path";
 
 void async function main() {
-    const exepectedHash = new ScriptDataHash("c9db1c31f94d0521d6d5fe77bcb7232e8996e2c394212d230ff93519b56e250b");
+    const exepectedHash = new ScriptDataHash("92a52603d5d6b12a6f8ccfa6fccc7a268a529569d1b1582c50339f74995bbad7");
 
     const fullPath = path.join( import.meta.url.slice( "file:".length ), "../../tx.unsigned" );
 
     const txJson = JSON.parse( await readFile( fullPath, "utf-8" ) );
     const wrongTx = Tx.fromCbor( txJson.cborHex );
+
+    // const overwriteCurrentSlot = 194712406n;
+    // const wrongCurrentSlot = wrongTx.body.validityIntervalStart ?? 0n;
+    // const currentSlot = wrongCurrentSlot > overwriteCurrentSlot ? wrongCurrentSlot : overwriteCurrentSlot;
+// 
+    // const origninalIntervalLenght = (wrongTx.body.ttl ?? 0n) - wrongCurrentSlot;
+
+    const nextTtl = wrongTx.body.ttl! + (60n * 60n * 12n); // add 12 hours
     
     console.log( "wrong hash", wrongTx.body.scriptDataHash?.toString() );
     const rightTx = new Tx({
         ...wrongTx,
         body: {
             ...wrongTx.body,
+            ttl: nextTtl,
             scriptDataHash: exepectedHash
         }
     }, undefined);
